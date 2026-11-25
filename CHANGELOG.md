@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.5.3
+## 4.0.0
 
 - **Breaking:** `ModelInfo` now takes the billing fields of the AgentOS server's
   model list as they are: `billingType` (`ModelBillingType`: `'free'` /
@@ -12,6 +12,19 @@
   no longer understood. `isBenefitCard`, `benefitCardId` and `benefitCardName`
   are removed: use `billingType === 'benefit card'` and `cardName`. A benefit
   card model still keeps `source: 'platform'` and its plain `name` / `alias`.
+
+## 3.0.0
+
+- breaking(discoverykit): discovery is now device-level. Remove `register()`
+  and `unregister()`, `PeerDevice.apps`, and `SelfInfo.registered`. Use
+  `getPeers()` and `streamPeers()` for nearby devices, and `getSelf()` for the
+  current device.
+- breaking(transferkit): send files using `targetDeviceId`. Remove
+  `targetBundleId` from send requests and `targetBundleId` and `userId` from
+  transfer sessions. Remove `respond()`, `receiveStream()`, `setPolicy()`,
+  `getPolicy()`, `getHistory()`, `deleteHistory()`, `clearHistory()`, and the
+  associated types. The receiving device handles incoming files in the built-in
+  nearby transfer UI. Apps can list, track, and cancel transfers they started.
 
 ## 2.5.2
 
