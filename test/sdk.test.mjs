@@ -1618,33 +1618,34 @@ test('modelkit listModels reports benefit card models next to plan models', asyn
       if (request.pathname === '/modelkit/models') {
         return jsonResponse([
           {
-            id: 'subscription:deepseek-v4-flash',
-            name: 'deepseek-v4-flash',
-            alias: 'deepseek-v4-flash',
-            task: 'chat',
-            isRemote: true,
-            source: 'platform'
-          },
-          {
-            id: 'bc_7',
+            id: 'plan-binding',
             name: 'deepseek-v4-flash',
             alias: 'deepseek-v4-flash',
             task: 'chat',
             isRemote: true,
             source: 'platform',
-            isBenefitCard: true,
-            benefitCardId: 'card-1',
-            benefitCardName: ' Spring card '
+            billingType: 'in plan',
+            planNameZh: ' 专业版 ',
+            planNameEn: 'Pro'
           },
           {
-            id: 'bc_8',
+            id: 'card-binding',
+            name: 'deepseek-v4-flash',
+            alias: 'deepseek-v4-flash',
+            task: 'chat',
+            isRemote: true,
+            source: 'platform',
+            billingType: 'benefit card',
+            cardName: ' Spring card '
+          },
+          {
+            id: 'nameless-card-binding',
             name: 'qwen-max',
             task: 'chat',
             isRemote: true,
             source: 'platform',
-            isBenefitCard: true,
-            benefitCardId: 'card-2',
-            benefitCardName: '   '
+            billingType: 'benefit card',
+            cardName: '   '
           }
         ]);
       }
@@ -1659,18 +1660,54 @@ test('modelkit listModels reports benefit card models next to plan models', asyn
   assert.equal(models[1].name, models[0].name);
   assert.equal(models[1].alias, models[0].alias);
 
-  for (const key of ['isBenefitCard', 'benefitCardId', 'benefitCardName']) {
-    assert.equal(key in models[0], false);
+  assert.equal(models[0].billingType, 'in plan');
+  assert.equal(models[0].planNameZh, '专业版');
+  assert.equal(models[0].planNameEn, 'Pro');
+  assert.equal('cardName' in models[0], false);
+
+  assert.equal(models[1].billingType, 'benefit card');
+  assert.equal(models[1].cardName, 'Spring card');
+  for (const key of ['planNameZh', 'planNameEn']) {
+    assert.equal(key in models[1], false, key);
   }
 
-  assert.equal(models[1].isBenefitCard, true);
-  assert.equal(models[1].benefitCardId, 'card-1');
-  assert.equal(models[1].benefitCardName, 'Spring card');
+  // A blank card name is dropped.
+  assert.equal(models[2].billingType, 'benefit card');
+  assert.equal('cardName' in models[2], false);
+});
 
-  // A blank card name is dropped; the card id stays available as a label.
-  assert.equal(models[2].isBenefitCard, true);
-  assert.equal(models[2].benefitCardId, 'card-2');
-  assert.equal('benefitCardName' in models[2], false);
+test('modelkit listModels ignores the retired flat benefit card fields', async () => {
+  const sdk = new AgentOSSDK({
+    fetch: createMockFetch((request) => {
+      if (request.pathname === '/modelkit/models') {
+        return jsonResponse([
+          {
+            id: 'bc_7',
+            name: 'card',
+            task: 'chat',
+            isRemote: true,
+            source: 'platform',
+            isBenefitCard: true,
+            benefitCardId: 'card-1',
+            benefitCardName: 'Spring card'
+          }
+        ]);
+      }
+      throw new Error(`Unhandled request: ${request.method} ${request.pathname}`);
+    })
+  });
+
+  const [model] = await sdk.modelkit.listModels();
+
+  for (const key of [
+    'isBenefitCard',
+    'benefitCardId',
+    'benefitCardName',
+    'billingType',
+    'cardName'
+  ]) {
+    assert.equal(key in model, false, key);
+  }
 });
 
 test('modelkit listModels reports the billing type of system models', async () => {
@@ -1679,13 +1716,17 @@ test('modelkit listModels reports the billing type of system models', async () =
     fetch: createMockFetch((request) => {
       if (request.pathname === '/modelkit/models') {
         return jsonResponse([
-          { id: 'subscription:a', name: 'a', ...platform, billingType: 'free' },
-          { id: 'subscription:b', name: 'b', ...platform, billingType: 'plan' },
-          { id: 'bc_9', name: 'c', ...platform, billingType: ' PayAsYouGo ' },
-          // No field (benefit card, local, custom, old gateway), blank and unknown values.
-          { id: 'bc_7', name: 'd', ...platform, isBenefitCard: true, benefitCardId: 'card-1' },
-          { id: 'blank', name: 'e', ...platform, billingType: '  ' },
-          { id: 'unknown', name: 'f', ...platform, billingType: 'subscription' }
+          { id: 'a', name: 'a', ...platform, billingType: 'free' },
+          { id: 'b', name: 'b', ...platform, billingType: 'in plan' },
+          { id: 'c', name: 'c', ...platform, billingType: ' Pay As You Go ' },
+          { id: 'd', name: 'd', ...platform, billingType: 'benefit card' },
+          // No field (local, custom, open-source server), blank and unknown values.
+          { id: 'missing', name: 'missing', ...platform },
+          { id: 'blank', name: 'blank', ...platform, billingType: '  ' },
+          // The retired values of earlier gateways are not understood.
+          { id: 'retired-plan', name: 'retired-plan', ...platform, billingType: 'plan' },
+          { id: 'retired-payg', name: 'retired-payg', ...platform, billingType: 'payAsYouGo' },
+          { id: 'unknown', name: 'unknown', ...platform, billingType: 'subscription' }
         ]);
       }
       throw new Error(`Unhandled request: ${request.method} ${request.pathname}`);
@@ -1695,10 +1736,10 @@ test('modelkit listModels reports the billing type of system models', async () =
   const models = await sdk.modelkit.listModels();
 
   assert.deepEqual(
-    models.slice(0, 3).map((m) => m.billingType),
-    ['free', 'plan', 'payAsYouGo']
+    models.slice(0, 4).map((m) => m.billingType),
+    ['free', 'in plan', 'pay as you go', 'benefit card']
   );
-  for (const model of models.slice(3)) {
+  for (const model of models.slice(4)) {
     assert.equal('billingType' in model, false, model.id);
   }
 });

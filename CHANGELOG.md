@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.5.3
+
+- **Breaking:** `ModelInfo` now takes the billing fields of the AgentOS server's
+  model list as they are: `billingType` (`ModelBillingType`: `'free'` /
+  `'in plan'` / `'pay as you go'` / `'benefit card'`), `cardName` (the benefit
+  card, only for `'benefit card'`; it is the only identifier of a card) and
+  `planNameZh` / `planNameEn` (the plan, only for `'free'` and `'in plan'`).
+  `ModelBillingType.plan` (`'plan'`) is now `ModelBillingType.inPlan`
+  (`'in plan'`), `'payAsYouGo'` is now `'pay as you go'`, and the old values are
+  no longer understood. `isBenefitCard`, `benefitCardId` and `benefitCardName`
+  are removed: use `billingType === 'benefit card'` and `cardName`. A benefit
+  card model still keeps `source: 'platform'` and its plain `name` / `alias`.
+
 ## 2.5.2
 
 - feat(harnesskit): register an app's local OpenTool callback for a specific

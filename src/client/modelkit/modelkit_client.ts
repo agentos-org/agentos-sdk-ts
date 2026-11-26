@@ -365,10 +365,11 @@ function normalizeModelInfo(item: Record<string, unknown>): ModelInfo {
   // 网关没有给出（或为空白）的 appName 不臆造，调用方可回退到 appBundleId。
   const appName =
     item.appName === undefined || item.appName === null ? '' : String(item.appName).trim();
-  // Benefit card fields are only present for card models; blank values are dropped.
-  const benefitCardId = nonBlankString(item.benefitCardId);
-  const benefitCardName = nonBlankString(item.benefitCardName);
+  // The billing fields are the server's own; blank values are dropped.
   const billingType = normalizeModelBillingType(item.billingType);
+  const cardName = nonBlankString(item.cardName);
+  const planNameZh = nonBlankString(item.planNameZh);
+  const planNameEn = nonBlankString(item.planNameEn);
   return {
     id: String(item.id ?? ''),
     name: String(item.name ?? ''),
@@ -395,10 +396,10 @@ function normalizeModelInfo(item: Record<string, unknown>): ModelInfo {
       ? {}
       : { appBundleId: String(item.appBundleId) }),
     ...(appName === '' ? {} : { appName }),
-    ...(item.isBenefitCard === true ? { isBenefitCard: true } : {}),
-    ...(benefitCardId === undefined ? {} : { benefitCardId }),
-    ...(benefitCardName === undefined ? {} : { benefitCardName }),
-    ...(billingType === undefined ? {} : { billingType })
+    ...(billingType === undefined ? {} : { billingType }),
+    ...(cardName === undefined ? {} : { cardName }),
+    ...(planNameZh === undefined ? {} : { planNameZh }),
+    ...(planNameEn === undefined ? {} : { planNameEn })
   };
 }
 
@@ -406,9 +407,9 @@ function normalizeModelInfo(item: Record<string, unknown>): ModelInfo {
 function normalizeModelBillingType(value: unknown): ModelBillingType | undefined {
   if (value === undefined || value === null) return undefined;
   const parsed = String(value).trim().toLowerCase();
-  return (Object.values(ModelBillingType) as string[]).find(
-    (type) => type.toLowerCase() === parsed
-  ) as ModelBillingType | undefined;
+  return (Object.values(ModelBillingType) as string[]).find((type) => type === parsed) as
+    | ModelBillingType
+    | undefined;
 }
 
 /** Returns the trimmed string form of `value`, or `undefined` when it is missing or blank. */

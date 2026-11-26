@@ -57,19 +57,23 @@ export const ModelSource = Object.freeze({
 
 /**
  * How a system model is billed, as reported by the gateway's `billingType`
- * field. Only platform models that are not benefit card models have one.
+ * field. The values are the ones of the AgentOS server's model list. Only
+ * platform models have one.
  *
  * - `free`: served by the free plan every account without a subscription is on.
- * - `plan`: included in the user's paid subscription plan.
- * - `payAsYouGo`: billed to the account balance by actual usage.
+ * - `in plan`: included in the user's paid subscription plan.
+ * - `pay as you go`: billed to the account balance by actual usage.
+ * - `benefit card`: served through one of the user's benefit cards; `cardName`
+ *   names the card.
  */
-export type ModelBillingType = 'free' | 'plan' | 'payAsYouGo';
+export type ModelBillingType = 'free' | 'in plan' | 'pay as you go' | 'benefit card';
 
 /** Frozen lookup table for callers that want to access the value by key. */
 export const ModelBillingType = Object.freeze({
   free: 'free',
-  plan: 'plan',
-  payAsYouGo: 'payAsYouGo'
+  inPlan: 'in plan',
+  payAsYouGo: 'pay as you go',
+  benefitCard: 'benefit card'
 } as const);
 
 /** Capability flags that are orthogonal to input/output modalities. */
@@ -121,30 +125,36 @@ export interface ModelInfo {
    */
   appName?: string;
   /**
-   * `true` when the model is served through one of the user's benefit cards.
-   * Such a model keeps `source: 'platform'` and its plain `name` / `alias`; the
-   * same model can be listed once for the plan and once for each card, and only
-   * `id` and the card fields tell them apart. Only present (as `true`) for card
-   * models.
-   */
-  isBenefitCard?: boolean;
-  /** ID of the benefit card serving the model. Only set for benefit card models. */
-  benefitCardId?: string;
-  /**
-   * Human-readable name of the benefit card serving the model, for group titles
-   * in model pickers (for example `Remote · System · ${benefitCardName}`). Only
-   * set for benefit card models, and only when the gateway reports a non-blank
-   * one; fall back to `benefitCardId` otherwise.
-   */
-  benefitCardName?: string;
-  /**
-   * How the system model is billed: free, in the paid plan or pay as you go.
-   * Only set for platform models that are not benefit card models (those are
-   * billed through their card), and only when the gateway knows it; absent for
-   * every other model and on gateways that predate the field. Pickers can mark
-   * each type with a small badge (for example "Free", "Plan" and "Pay as you go").
+   * How the system model is billed: free, in a paid plan, pay as you go or
+   * through a benefit card. It has the same values as the AgentOS server's
+   * model list.
+   *
+   * Only set for platform models, and only when the gateway knows it; absent
+   * for local, custom and app models and on gateways that predate the field. A
+   * benefit card model keeps `source: 'platform'` and its plain `name` /
+   * `alias`; the same model can be listed once for the plan and once for each
+   * card, and only `id`, `billingType` and `cardName` tell them apart. Pickers
+   * can mark each type with a small badge (for example "Free", "In plan" and
+   * "Pay as you go").
    */
   billingType?: ModelBillingType;
+  /**
+   * Name of the benefit card serving the model. It identifies the card, so group
+   * card models one group per `cardName` (for example
+   * `Remote · System · ${cardName}`). Only set when `billingType` is
+   * `'benefit card'`, and only when the gateway reports a non-blank one.
+   */
+  cardName?: string;
+  /**
+   * Chinese name of the subscription plan that includes the model. Only set when
+   * `billingType` is `'free'` or `'in plan'`.
+   */
+  planNameZh?: string;
+  /**
+   * English name of the subscription plan that includes the model. Only set when
+   * `billingType` is `'free'` or `'in plan'`.
+   */
+  planNameEn?: string;
 }
 
 export interface ModelChatMessage {

@@ -61,18 +61,28 @@ declare const model: ModelInfo;
 void model.isAppModel;
 void model.appBundleId;
 void model.appName;
-void model.isBenefitCard;
-void model.benefitCardId;
-void model.benefitCardName;
+const cardName: string | undefined = model.cardName;
+const planNameZh: string | undefined = model.planNameZh;
+const planNameEn: string | undefined = model.planNameEn;
+void cardName;
+void planNameZh;
+void planNameEn;
 
-// `billingType` is optional and limited to the three billing types.
+// `billingType` is optional and limited to the four server billing types.
 const billingType: ModelBillingType | undefined = model.billingType;
 const paidBilling: ModelBillingType = ModelBillingType.payAsYouGo;
+const cardBilling: ModelBillingType = ModelBillingType.benefitCard;
+const planBilling: ModelBillingType = 'in plan';
 void billingType;
 void paidBilling;
+void cardBilling;
+void planBilling;
 // @ts-expect-error `subscription` is not a known billing type.
 const invalidBilling: ModelBillingType = 'subscription';
 void invalidBilling;
+// @ts-expect-error `plan` is the retired name of `in plan`.
+const retiredBilling: ModelBillingType = 'plan';
+void retiredBilling;
 
 // `source` is the mutually exclusive origin of a model and always set.
 const source: ModelSource = model.source;
