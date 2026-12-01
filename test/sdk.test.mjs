@@ -1883,7 +1883,8 @@ test('modelkit listAppModels is public and normalizes every field', async () => 
             alias: 'router',
             description: 'routes requests',
             task: 'decision',
-            provider: 'openai_compatible',
+            provider: 'jev',
+            endpointProtocol: '/v1/systemone',
             input: ['text'],
             output: ['decisions'],
             capabilities: { stream: false, tool_call: false, reasoning: false },
@@ -1913,7 +1914,8 @@ test('modelkit listAppModels is public and normalizes every field', async () => 
     alias: 'router',
     description: 'routes requests',
     task: 'decision',
-    provider: 'openai_compatible',
+    provider: 'jev',
+    endpointProtocol: '/v1/systemone',
     input: ['text'],
     output: ['decisions'],
     capabilities: { stream: false, tool_call: false, reasoning: false },
@@ -1950,6 +1952,7 @@ test('modelkit app model write calls send the explicit bearer token and id paths
   const registered = await client.registerAppModel('token-1', {
     name: 'router',
     task: 'decision',
+    endpointProtocol: '/v1/systemone',
     baseUrl: 'http://127.0.0.1:9000',
     apiKey: 'secret',
     contextWindowSize: 8192,
@@ -1981,6 +1984,7 @@ test('modelkit app model write calls send the explicit bearer token and id paths
   assert.deepEqual(seen[0].body, {
     name: 'router',
     task: 'decision',
+    endpointProtocol: '/v1/systemone',
     baseUrl: 'http://127.0.0.1:9000',
     apiKey: 'secret',
     contextWindowSize: 8192,
@@ -2002,7 +2006,7 @@ test('modelkit registerAppModel keeps the status of id conflicts', async () => {
   });
 
   await assert.rejects(
-    () => sdk.modelKit.registerAppModel('token-1', { name: 'x' }),
+    () => sdk.modelKit.registerAppModel('token-1', { name: 'x', baseUrl: 'http://localhost:9000', endpointProtocol: '/v1/chat/completions' }),
     (error) => {
       assert.equal(error.name, 'ApiError');
       assert.equal(error.status, 409);
@@ -2049,7 +2053,7 @@ test('modelkit app model facade uses the registered app token and retries once o
   await sdk.agentos.registerBundle({ bundleId: 'com.demo.app' });
 
   const result = await sdk.modelkit.registerAppModel({
-    request: { name: 'router' }
+    request: { name: 'router', baseUrl: 'http://localhost:9000', endpointProtocol: '/v1/chat/completions' }
   });
 
   assert.deepEqual(result, { success: true, id: '6f78dcce6717' });

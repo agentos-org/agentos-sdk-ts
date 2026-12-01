@@ -203,7 +203,7 @@ const systemGroupTitle = (model: ModelInfo): string =>
 decision 模型不返回。chat 模型已知 `contextWindowSize` 但没有单独设置输出上限时，
 当前网关会使用上下文窗口大小作为输出上限；旧网关即使返回上下文窗口，也可能不返回
 `maxOutputTokens`。App 注册模型时可在 `AppModelRegistration` 中同时设置两者
-（`registerAppModel({ request: { name, contextWindowSize: 32768, maxOutputTokens: 4096 } })`）；
+（`registerAppModel({ request: { name, baseUrl, endpointProtocol, contextWindowSize: 32768, maxOutputTokens: 4096 } })`）；
 `AppModel` 会在网关提供时返回这两个字段，`AppModelUpdate` 也可以修改。
 
 ### 使用 ModelKit Decision
@@ -260,11 +260,12 @@ App 可以把自己的模型注册到网关。注册后的模型会出现在 `li
 ```ts
 await sdk.agentos.registerBundle({ bundleId: 'com.example.app' });
 
-// 注册（或替换）模型，只有 `name` 必填。
+// 注册（或替换）模型，必填字段为 `name`、`baseUrl` 和 `endpointProtocol`。
 const result = await sdk.modelkit.registerAppModel({
   request: {
     name: 'my-router',
     task: ModelTask.decision,
+    endpointProtocol: '/v1/systemone',
     baseUrl: 'http://127.0.0.1:9000',
     apiKey: 'upstream-secret' // 由服务端保存，不会再返回
   }

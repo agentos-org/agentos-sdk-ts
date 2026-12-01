@@ -93,10 +93,11 @@ void appSource;
 const invalidSource: ModelSource = 'system';
 void invalidSource;
 
-// App models: only `name` is required to register; the gateway generates the id.
-const registration: AppModelRegistration = { name: 'router' };
+// App models: register with a name, base URL and protocol; the gateway generates the id.
+const registration: AppModelRegistration = { name: 'router', endpointProtocol: '/v1/chat/completions', baseUrl: 'http://localhost:9000' };
 const fullRegistration: AppModelRegistration = {
   name: 'router',
+  endpointProtocol: '/v1/systemone',
   task: 'decision',
   baseUrl: 'http://127.0.0.1:9000',
   apiKey: 'secret',
@@ -135,6 +136,8 @@ const invalidUpdate: AppModelUpdate = {
 void invalidUpdate;
 const invalidRegistration: AppModelRegistration = {
   name: 'router',
+  endpointProtocol: '/v1/chat/completions',
+  baseUrl: 'http://localhost:9000',
   // @ts-expect-error the gateway generates the model id; it is not part of the registration.
   id: 'router'
 };

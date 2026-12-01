@@ -5,7 +5,7 @@
  * Declared as a string union (instead of a TypeScript enum) so callers can
  * pass string literals without importing an extra symbol.
  */
-export type ModelTask = 'chat' | 'embedding' | 'asr' | 'tts' | 'decision';
+export type ModelTask = 'chat' | 'embedding' | 'asr' | 'tts' | 'decision' | 'image' | 'video' | 'music';
 
 /**
  * Frozen lookup table for callers that want to access the value by key.
@@ -18,7 +18,10 @@ export const ModelTask = Object.freeze({
   embedding: 'embedding',
   asr: 'asr',
   tts: 'tts',
-  decision: 'decision'
+  decision: 'decision',
+  image: 'image',
+  video: 'video',
+  music: 'music'
 } as const);
 
 /** `decisions` is the output modality of `decision` models. */
@@ -91,6 +94,8 @@ export interface ModelInfo {
   alias: string;
   description?: string;
   task: ModelTask;
+  endpointProtocol?: string;
+  provider?: string;
   contextWindowSize?: number;
   /**
    * Maximum number of tokens the model can generate in one response (the
@@ -362,6 +367,7 @@ export interface AppModel {
   description: string;
   task: ModelTask;
   provider: string;
+  endpointProtocol?: string;
   input: Modality[];
   output: Modality[];
   capabilities: AppModelCapabilities;
@@ -378,7 +384,7 @@ export interface AppModel {
 }
 
 /**
- * Request body of `registerAppModel`. Only `name` is required; unset fields are
+ * Request body of `registerAppModel`. Requires `name`, `baseUrl` and `endpointProtocol`; unset fields are
  * omitted so the server applies its own defaults. The model id is not part of
  * the request: the gateway generates it and returns it in
  * `AppModelWriteResult.id`.
@@ -396,12 +402,14 @@ export interface AppModelRegistration {
   alias?: string;
   description?: string;
   task?: ModelTask;
+  endpointProtocol: string;
+  adapterSettings?: Record<string, unknown>;
   provider?: string;
   input?: Modality[];
   output?: Modality[];
   capabilities?: Partial<AppModelCapabilities>;
   /** Upstream endpoint the gateway forwards to (decision default path: `/v1/systemone`). */
-  baseUrl?: string;
+  baseUrl: string;
   /** Upstream credential. Stored by the server and never returned. */
   apiKey?: string;
   contextWindowSize?: number;
@@ -414,7 +422,7 @@ export interface AppModelRegistration {
 
 /**
  * Request body of `updateAppModel` (partial update). Unset fields are left
- * unchanged. `apiKey` is overwritten only when non-empty. When `task` changes,
+ * unchanged. Changing provider or origin clears the saved key unless a new one is supplied. When `task` changes,
  * input/output/capabilities that are not provided are reset to the new task's
  * defaults. The owning `appBundleId` cannot be changed.
  */

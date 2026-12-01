@@ -376,6 +376,8 @@ function normalizeModelInfo(item: Record<string, unknown>): ModelInfo {
     alias: String(item.alias ?? ''),
     description: item.description === undefined ? undefined : String(item.description),
     task,
+    ...(item.endpointProtocol ? { endpointProtocol: String(item.endpointProtocol) } : {}),
+    ...(item.provider ? { provider: String(item.provider) } : {}),
     contextWindowSize: item.contextWindowSize === undefined ? undefined : Number(item.contextWindowSize),
     ...(item.maxOutputTokens === undefined || item.maxOutputTokens === null
       ? {}
@@ -427,6 +429,7 @@ function normalizeAppModel(item: Record<string, unknown>): AppModel {
     alias: String(item.alias ?? ''),
     description: String(item.description ?? ''),
     task: normalizeTask(item.task),
+    ...(item.endpointProtocol ? { endpointProtocol: String(item.endpointProtocol) } : {}),
     provider: String(item.provider ?? ''),
     input: normalizeModalities(item.input),
     output: normalizeModalities(item.output),
