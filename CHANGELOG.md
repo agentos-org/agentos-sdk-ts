@@ -1,5 +1,17 @@
 # Changelog
 
+## 5.0.0
+
+- **Breaking change.** `registerAppModel()` now requires `baseUrl` and
+  `endpointProtocol` alongside `name`. For a chat completions endpoint, pass
+  the upstream base URL and `endpointProtocol: '/v1/chat/completions'`.
+- `registerAppModel()` and `updateAppModel()` accept optional `adapterSettings`.
+  Changing the provider or upstream origin clears the saved API key unless the
+  update supplies a new `apiKey`.
+- `ModelTask` adds `image`, `video` and `music`. `ModelInfo` exposes `provider`
+  and `endpointProtocol` when the gateway returns them. `AppModel` also exposes
+  `endpointProtocol` when available.
+
 ## 4.0.0
 
 - **Breaking:** `ModelInfo` now takes the billing fields of the AgentOS server's
