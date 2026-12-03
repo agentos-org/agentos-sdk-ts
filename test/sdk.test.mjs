@@ -1896,7 +1896,10 @@ test('modelkit listAppModels is public and normalizes every field', async () => 
             appBundleId: 'com.demo.app',
             appName: 'Demo'
           },
-          { id: 'b35bf2726675', name: 'chat', task: 'chat', appBundleId: 'com.demo.app' }
+          { id: 'b35bf2726675', name: 'chat', task: 'chat', appBundleId: 'com.demo.app',
+            modelEndpoints: ['/v1/chat/completions', '/v1/responses'],
+            endpointProtocol: '/v1/messages'
+          }
         ]);
       }
       throw new Error(`Unhandled request: ${request.method} ${request.pathname}`);
@@ -1905,6 +1908,8 @@ test('modelkit listAppModels is public and normalizes every field', async () => 
 
   const models = await sdk.modelkit.listAppModels();
 
+  assert.deepEqual(models[1].modelEndpoints, ['/v1/chat/completions', '/v1/responses']);
+  assert.equal(models[1].endpointProtocol, undefined);
   assert.equal(seen.length, 1);
   assert.equal(seen[0].method, 'GET');
   assert.equal(seen[0].headers.authorization, undefined);
@@ -1915,7 +1920,7 @@ test('modelkit listAppModels is public and normalizes every field', async () => 
     description: 'routes requests',
     task: 'decision',
     provider: 'jev',
-    endpointProtocol: '/v1/systemone',
+    modelEndpoints: ['/v1/systemone'],
     input: ['text'],
     output: ['decisions'],
     capabilities: { stream: false, tool_call: false, reasoning: false },
@@ -1952,7 +1957,7 @@ test('modelkit app model write calls send the explicit bearer token and id paths
   const registered = await client.registerAppModel('token-1', {
     name: 'router',
     task: 'decision',
-    endpointProtocol: '/v1/systemone',
+    modelEndpoints: ['/v1/systemone'],
     baseUrl: 'http://127.0.0.1:9000',
     apiKey: 'secret',
     contextWindowSize: 8192,
@@ -1984,7 +1989,7 @@ test('modelkit app model write calls send the explicit bearer token and id paths
   assert.deepEqual(seen[0].body, {
     name: 'router',
     task: 'decision',
-    endpointProtocol: '/v1/systemone',
+    modelEndpoints: ['/v1/systemone'],
     baseUrl: 'http://127.0.0.1:9000',
     apiKey: 'secret',
     contextWindowSize: 8192,
@@ -2006,7 +2011,7 @@ test('modelkit registerAppModel keeps the status of id conflicts', async () => {
   });
 
   await assert.rejects(
-    () => sdk.modelKit.registerAppModel('token-1', { name: 'x', baseUrl: 'http://localhost:9000', endpointProtocol: '/v1/chat/completions' }),
+    () => sdk.modelKit.registerAppModel('token-1', { name: 'x', baseUrl: 'http://localhost:9000', modelEndpoints: ['/v1/chat/completions'] }),
     (error) => {
       assert.equal(error.name, 'ApiError');
       assert.equal(error.status, 409);
@@ -2053,7 +2058,7 @@ test('modelkit app model facade uses the registered app token and retries once o
   await sdk.agentos.registerBundle({ bundleId: 'com.demo.app' });
 
   const result = await sdk.modelkit.registerAppModel({
-    request: { name: 'router', baseUrl: 'http://localhost:9000', endpointProtocol: '/v1/chat/completions' }
+    request: { name: 'router', baseUrl: 'http://localhost:9000', modelEndpoints: ['/v1/chat/completions'] }
   });
 
   assert.deepEqual(result, { success: true, id: '6f78dcce6717' });

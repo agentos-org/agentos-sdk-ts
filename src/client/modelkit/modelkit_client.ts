@@ -354,11 +354,23 @@ function normalizeModelSource(
   return flags.isCustom ? ModelSource.custom : ModelSource.platform;
 }
 
+function normalizeModelEndpoints(item: Record<string, unknown>): string[] | undefined {
+  const paths = item.modelEndpoints;
+  if (Array.isArray(paths)) {
+    return [...new Set(paths.flatMap(path =>
+      typeof path === 'string' && path.trim() ? [path.trim()] : []
+    ))];
+  }
+  const legacy = item.endpointProtocol;
+  return typeof legacy === 'string' && legacy.trim() ? [legacy.trim()] : undefined;
+}
+
 function normalizeModelInfo(item: Record<string, unknown>): ModelInfo {
   const task = normalizeTask(item.task ?? item.type);
   const input = normalizeModalities(item.input);
   const output = normalizeModalities(item.output);
   const rawCaps = (item.capabilities as Record<string, unknown> | undefined) ?? {};
+  const modelEndpoints = normalizeModelEndpoints(item);
   const isRemote = Boolean(item.isRemote);
   const isCustom = Boolean(item.isCustom);
   const isAppModel = Boolean(item.isAppModel);
@@ -376,7 +388,7 @@ function normalizeModelInfo(item: Record<string, unknown>): ModelInfo {
     alias: String(item.alias ?? ''),
     description: item.description === undefined ? undefined : String(item.description),
     task,
-    ...(item.endpointProtocol ? { endpointProtocol: String(item.endpointProtocol) } : {}),
+    ...(modelEndpoints === undefined ? {} : { modelEndpoints }),
     ...(item.provider ? { provider: String(item.provider) } : {}),
     contextWindowSize: item.contextWindowSize === undefined ? undefined : Number(item.contextWindowSize),
     ...(item.maxOutputTokens === undefined || item.maxOutputTokens === null
@@ -423,13 +435,14 @@ function nonBlankString(value: unknown): string | undefined {
 
 function normalizeAppModel(item: Record<string, unknown>): AppModel {
   const rawCaps = (item.capabilities as Record<string, unknown> | undefined) ?? {};
+  const modelEndpoints = normalizeModelEndpoints(item);
   return {
     id: String(item.id ?? ''),
     name: String(item.name ?? ''),
     alias: String(item.alias ?? ''),
     description: String(item.description ?? ''),
     task: normalizeTask(item.task),
-    ...(item.endpointProtocol ? { endpointProtocol: String(item.endpointProtocol) } : {}),
+    ...(modelEndpoints === undefined ? {} : { modelEndpoints }),
     provider: String(item.provider ?? ''),
     input: normalizeModalities(item.input),
     output: normalizeModalities(item.output),

@@ -94,7 +94,8 @@ export interface ModelInfo {
   alias: string;
   description?: string;
   task: ModelTask;
-  endpointProtocol?: string;
+  /** Endpoint paths callable through the gateway for this model. */
+  modelEndpoints?: string[];
   provider?: string;
   contextWindowSize?: number;
   /**
@@ -367,7 +368,8 @@ export interface AppModel {
   description: string;
   task: ModelTask;
   provider: string;
-  endpointProtocol?: string;
+  /** Endpoint paths callable through the gateway for this model. */
+  modelEndpoints?: string[];
   input: Modality[];
   output: Modality[];
   capabilities: AppModelCapabilities;
@@ -384,7 +386,7 @@ export interface AppModel {
 }
 
 /**
- * Request body of `registerAppModel`. Requires `name`, `baseUrl` and `endpointProtocol`; unset fields are
+ * Request body of `registerAppModel`. Requires `name`, `baseUrl` and a non-empty `modelEndpoints` array; unset fields are
  * omitted so the server applies its own defaults. The model id is not part of
  * the request: the gateway generates it and returns it in
  * `AppModelWriteResult.id`.
@@ -402,7 +404,7 @@ export interface AppModelRegistration {
   alias?: string;
   description?: string;
   task?: ModelTask;
-  endpointProtocol: string;
+  modelEndpoints: string[];
   adapterSettings?: Record<string, unknown>;
   provider?: string;
   input?: Modality[];

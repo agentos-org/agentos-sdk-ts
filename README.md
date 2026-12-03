@@ -213,7 +213,7 @@ decision models. When a chat model has a known `contextWindowSize` but no
 separate output limit, the current gateway uses the context window as the output
 limit. Older gateways may omit `maxOutputTokens` even when they report a context
 window. Apps can set both fields in `AppModelRegistration` when registering a
-model (`registerAppModel({ request: { name, baseUrl, endpointProtocol, contextWindowSize: 32768,
+model (`registerAppModel({ request: { name, baseUrl, modelEndpoints, contextWindowSize: 32768,
 maxOutputTokens: 4096 } })`); `AppModel` returns them when provided, and
 `AppModelUpdate` can change them.
 
@@ -274,12 +274,12 @@ different ids.
 ```ts
 await sdk.agentos.registerBundle({ bundleId: 'com.example.app' });
 
-// Register (or replace) a model. The required fields are `name`, `baseUrl` and `endpointProtocol`.
+// Register (or replace) a model. The required fields are `name`, `baseUrl` and `modelEndpoints`.
 const result = await sdk.modelkit.registerAppModel({
   request: {
     name: 'my-router',
     task: ModelTask.decision,
-    endpointProtocol: '/v1/systemone',
+    modelEndpoints: ['/v1/systemone'],
     baseUrl: 'http://127.0.0.1:9000',
     apiKey: 'upstream-secret' // stored by the server, never returned
   }

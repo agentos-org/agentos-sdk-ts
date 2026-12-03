@@ -1,5 +1,14 @@
 # Changelog
 
+## 6.0.0
+
+- **Breaking change.** ModelKit uses `modelEndpoints`, an array of endpoint
+  paths, in place of the `endpointProtocol` string. Pass
+  `modelEndpoints: ['/v1/chat/completions']` when registering an App model or
+  updating its endpoints.
+- `ModelInfo` and `AppModel` expose `modelEndpoints`. The SDK converts
+  `endpointProtocol` from older gateway responses to a single-item array.
+
 ## 5.0.0
 
 - **Breaking change.** `registerAppModel()` now requires `baseUrl` and
