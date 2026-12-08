@@ -1,5 +1,13 @@
 # Changelog
 
+## 6.1.0
+
+- AppKit adds `sdk.agentos.registerOpenTool()` for native apps that serve an
+  OpenTool over loopback HTTP. Call it from `onWelcome` to register the tool
+  for the current subscription and receive its `toolId`.
+- Use `generateOpenToolCallbackKey()` to create a fresh key for each
+  subscription and `computeOpenToolProof()` to answer the gateway challenge.
+
 ## 6.0.0
 
 - **Breaking change.** ModelKit uses `modelEndpoints`, an array of endpoint
