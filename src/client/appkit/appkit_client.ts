@@ -1,4 +1,4 @@
-import type { AccessToken, AgentOSEvent, AppBundle } from '../../types';
+import type { AccessToken, AgentOSEvent, AppBundle, AppOpenToolRegistration, AppOpenToolRegistrationResult } from '../../types';
 import { ApiClient, parseSse } from '../../utils';
 
 export class AppKitClient {
@@ -8,6 +8,24 @@ export class AppKitClient {
     return this.apiClient.request<AccessToken>('/appkit/register', {
       method: 'POST',
       data: bundle
+    });
+  }
+
+  /** Register with the bearer used to open the live AppKit subscription. */
+  async registerOpenTool(
+    bearerToken: string, registration: AppOpenToolRegistration
+  ): Promise<AppOpenToolRegistrationResult> {
+    const path = '/appkit/opentool/register';
+    const gateway = new URL(this.apiClient.buildUrl(path));
+    if (!['http:', 'https:'].includes(gateway.protocol) ||
+        !['127.0.0.1', 'localhost', '[::1]'].includes(gateway.hostname)) {
+      throw new Error('App OpenTool registration requires a loopback gateway');
+    }
+    return this.apiClient.request(path, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${bearerToken}` },
+      data: registration,
+      redirect: 'error'
     });
   }
 

@@ -14,6 +14,7 @@ export interface RequestOptions {
   headers?: Dictionary<string>;
   signal?: AbortSignal;
   timeout?: number;
+  redirect?: RequestRedirect;
 }
 
 export interface SseEvent {
@@ -69,6 +70,7 @@ export class ApiClient {
           method: options.method ?? (options.data === undefined ? 'GET' : 'POST'),
           headers: normalizeHeaders(options.data, options.headers),
           body: options.data === undefined ? undefined : JSON.stringify(options.data),
+          redirect: options.redirect,
           signal
         }),
         connectTimeoutMs,
@@ -94,6 +96,7 @@ export class ApiClient {
           method: options.method ?? (options.data === undefined ? 'GET' : 'POST'),
           headers: normalizeHeaders(options.data, options.headers),
           body: options.data === undefined ? undefined : JSON.stringify(options.data),
+          redirect: options.redirect,
           signal
         }),
         connectTimeoutMs,

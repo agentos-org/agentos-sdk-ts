@@ -356,6 +356,26 @@ the existing `ApiError` path.
   AgentKit and OpenAI-compatible ModelKit stream parsers can keep using
   `parseSse()`.
 
+## Register an app-owned OpenTool
+
+In the native Windows or macOS app, bind an HTTP/1.1 server to `127.0.0.1` on port `0` to obtain an available port. Register the bundle with the trusted loopback gateway and subscribe to AppKit SSE. Run this code on every `onWelcome`. Here, `listener` is the app's running HTTP server and `listener.port` is its assigned port.
+
+```typescript
+const key = generateOpenToolCallbackKey();
+listener.callbackKey = key;
+const { toolId } = await sdk.agentos.registerOpenTool({
+  bundleId: welcome.bundleId, name: 'Status', version: '1.0.0',
+  port: listener.port, callbackKey: key,
+  rpc: { protocol: 'opentool', version: 2, discovery: 'runtime' }
+});
+```
+
+`sdk.agentos.registerOpenTool` sends `POST /appkit/opentool/register` with the subscription's bearer and returns a `toolId`. Callers use the regular ToolKit methods once the function is authorized. The bundle's `opentoolServers` field still declares daemon-managed dependencies.
+
+For `HEAD /opentool/version`, read `X-AgentOS-Challenge`, compute `X-AgentOS-Proof` with `computeOpenToolProof(key, challenge)`, and return HTTP 204 keeping the connection open. On that connection, require `Authorization: Bearer <callbackKey>` for `/version`, `/load`, `/call`, and `/streamCall` under `/opentool`. The HTTP server must accept chunked request bodies. Keep the key in memory and disable it on subscription close, app shutdown, or registration failure. Generate a fresh key and register again after reconnecting.
+
+The helpers use Web Crypto. Await `computeOpenToolProof` before writing the response.
+
 ## API Reference
 
 ### AgentOSSDK

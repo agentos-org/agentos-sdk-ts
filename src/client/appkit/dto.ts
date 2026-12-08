@@ -11,6 +11,28 @@ export interface OpenToolServerDeclaration {
   name: string;
 }
 
+/** RPC binding advertised by an app-owned loopback HTTP server. */
+export interface AppOpenToolRpc {
+  protocol: 'opentool';
+  version: 2;
+  basePath?: string;
+  discovery?: 'runtime' | 'static';
+  systemMethods?: string[];
+}
+
+export interface AppOpenToolRegistration {
+  bundleId: string;
+  name: string;
+  version: string;
+  port: number;
+  callbackKey: string;
+  rpc: AppOpenToolRpc;
+}
+
+export interface AppOpenToolRegistrationResult {
+  toolId: string;
+}
+
 export interface OpenToolResolvedServer {
   namespace: string;
   name: string;

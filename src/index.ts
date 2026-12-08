@@ -7,6 +7,7 @@ export * from './client/shared/dto';
 export * from './client/systemkit/dto';
 export * from './client/systemkit/systemkit_client';
 export * from './client/appkit/dto';
+export * from './client/appkit/open_tool_callback';
 export * from './client/appkit/appkit_client';
 export * from './client/authkit/dto';
 export * from './client/authkit/authkit_client';

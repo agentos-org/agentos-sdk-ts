@@ -15,6 +15,7 @@ import {
   type AccessToken,
   type AppEvent,
   type AppKitError,
+  type AppOpenToolRegistration,
   type AppBundle,
   type Capability,
   type EventToolReturn,
@@ -129,6 +130,7 @@ interface AppAuthContext {
 interface ActiveSubscription {
   abortController: AbortController;
   task: Promise<void>;
+  session: { bearerToken: string; bundleId?: string };
 }
 
 export class AgentOSSDK {
@@ -282,13 +284,15 @@ export class AgentOSSDK {
 
   async openAgentOsSubscription(isReconnect: boolean): Promise<void> {
     const abortController = new AbortController();
-    const stream = await this.withAppAuthRetry((bearerToken) =>
-      this.appKit.subscribe(
+    const { stream, bearerToken } = await this.withAppAuthRetry(async (bearerToken) => ({
+      stream: await this.appKit.subscribe(
         bearerToken,
         abortController.signal,
         this.agentOsSubscribeOptions.toolEvents
-      )
-    );
+      ),
+      bearerToken
+    }));
+    const session: ActiveSubscription['session'] = { bearerToken };
     const task = (async () => {
       for await (const event of stream) {
         const currentHandler = this.agentOsEventHandler;
@@ -297,7 +301,9 @@ export class AgentOSSDK {
         }
         try {
           if (event.agentosEventType === AgentOSEventType.welcome) {
-            await currentHandler.onWelcome(asJsonMap<Welcome>(event.data));
+            const welcome = asJsonMap<Welcome>(event.data);
+            session.bundleId = welcome.bundleId;
+            await currentHandler.onWelcome(welcome);
           } else if (event.agentosEventType === AgentOSEventType.error) {
             const error = asJsonMap<AppKitError>(event.data);
             await currentHandler.onError(new Error(error.error));
@@ -311,7 +317,7 @@ export class AgentOSSDK {
         }
       }
     })();
-    this.agentOsSubscription = { abortController, task };
+    this.agentOsSubscription = { abortController, task, session };
     task
       .then(() => this.handleSubscriptionClosed())
       .catch((error) => this.handleSubscriptionClosed(error));
@@ -509,6 +515,15 @@ export class AgentOSModule {
 
   registerBundle(bundle: AppBundle) {
     return this.client.registerBundle(bundle);
+  }
+
+  /** Register after welcome, using the subscription's original bearer. */
+  async registerOpenTool(registration: AppOpenToolRegistration) {
+    const session = this.client.agentOsSubscription?.session;
+    if (!session || session.bundleId !== registration.bundleId) {
+      throw new Error("Register the OpenTool after the bundle's AppKit welcome");
+    }
+    return this.client.appKit.registerOpenTool(session.bearerToken, registration);
   }
 
   get connectionEvents(): Subscription<AgentOSSubscribeConnectionEvent> {
