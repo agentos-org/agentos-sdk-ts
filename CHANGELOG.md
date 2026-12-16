@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Register and discover Realtime models with `ModelTask.realtime` and
+  `modelEndpoints: ['/v1/realtime']`.
+- Open ModelKit WebSocket sessions with `sdk.modelkit.realtime.connect()`.
+
 ## 6.1.0
 
 - AppKit adds `sdk.agentos.registerOpenTool()` for native apps that serve an

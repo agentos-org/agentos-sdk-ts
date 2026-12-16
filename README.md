@@ -257,6 +257,39 @@ The response is returned as sent by the server (wire field names). Each answer
 carries the field matching its question `type` (`choice` + `confidence`,
 `score`, or `noul`); `probabilities` and `legend` are passed through untouched.
 
+### Use ModelKit Realtime
+
+After the App registers its bundle and subscribes to AppKit, it can make a
+Realtime endpoint available to other apps.
+
+```ts
+const registered = await sdk.modelkit.registerAppModel({
+  request: {
+    name: 'my-voice-model',
+    task: ModelTask.realtime,
+    modelEndpoints: ['/v1/realtime'],
+    provider: 'openai_compatible',
+    baseUrl: 'ws://127.0.0.1:9000'
+  }
+});
+
+const socket = await sdk.modelkit.realtime.connect({ model: registered.id! });
+socket.addEventListener('message', ({ data }) => {
+  const event = JSON.parse(data);
+  if (event.type === 'session.created') {
+    socket.send(JSON.stringify({
+      type: 'session.update',
+      session: { type: 'realtime', output_modalities: ['audio'] }
+    }));
+  }
+});
+```
+
+Use `listModelsByTask(ModelTask.realtime)` to discover enabled models. The
+WebSocket carries OpenAI Realtime events. Close it when the session ends.
+In runtimes without a built-in WebSocket, pass `realtime.url(modelId)` to
+the runtime's WebSocket library.
+
 ### Register an App Model
 
 Apps can register their own models into the gateway. Registered models show up
@@ -498,8 +531,9 @@ chat session ID is used as a fallback.
 | Method/Property | Type | Description |
 | --- | --- | --- |
 | `listModels()` | `Promise<ModelInfo[]>` | Fetches available models from `/modelkit/models`. |
-| `listModelsByTask(task)` | `Promise<ModelInfo[]>` | Filters models by `ModelTask` (`chat` / `embedding` / `asr` / `tts` / `decision`). |
+| `listModelsByTask(task)` | `Promise<ModelInfo[]>` | Filters models by `ModelTask`, including `realtime`. |
 | `chat` | `ModelKitChatClient` | OpenAI-compatible chat client using `{baseUrl}/modelkit/chat`. |
+| `realtime` | `ModelKitRealtimeClient` | `connect({ model })` opens a WebSocket. `url(model)` returns the connection URL. |
 | `embedding` | `ModelKitEmbeddingClient` | OpenAI-compatible embeddings client under `/modelkit/embedding`. |
 | `asr` | `ModelKitAsrClient` | Speech-to-text client under `/modelkit/asr`. |
 | `tts` | `ModelKitTtsClient` | Text-to-speech client under `/modelkit/tts`. |

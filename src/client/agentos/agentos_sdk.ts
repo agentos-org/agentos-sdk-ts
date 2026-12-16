@@ -843,13 +843,17 @@ export class AgentKitModule {
 
 /**
  * Entry point for the task-oriented ModelKit API
- * (chat / embedding / asr / tts / decision) and app-model registration.
+ * and app-model registration.
  */
 export class ModelKitModule {
   constructor(private readonly client: AgentOSSDK) {}
 
   get chat() {
     return this.client.modelKit.chat;
+  }
+
+  get realtime() {
+    return this.client.modelKit.realtime;
   }
 
   get embedding() {

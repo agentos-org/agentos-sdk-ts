@@ -245,6 +245,37 @@ console.log(response.usage?.input_tokens, response.usage?.output_tokens);
 响应按服务端原样返回（使用 wire 字段名）。每个答案包含与问题 `type` 对应的字段
 （`choice` + `confidence`、`score` 或 `noul`）；`probabilities` 和 `legend` 原样透传。
 
+### 使用 ModelKit Realtime
+
+App 注册 bundle 并订阅 AppKit 后，可以将自己的实时模型注册到网关。
+
+```ts
+const registered = await sdk.modelkit.registerAppModel({
+  request: {
+    name: 'my-voice-model',
+    task: ModelTask.realtime,
+    modelEndpoints: ['/v1/realtime'],
+    provider: 'openai_compatible',
+    baseUrl: 'ws://127.0.0.1:9000'
+  }
+});
+
+const socket = await sdk.modelkit.realtime.connect({ model: registered.id! });
+socket.addEventListener('message', ({ data }) => {
+  const event = JSON.parse(data);
+  if (event.type === 'session.created') {
+    socket.send(JSON.stringify({
+      type: 'session.update',
+      session: { type: 'realtime', output_modalities: ['audio'] }
+    }));
+  }
+});
+```
+
+通过 `listModelsByTask(ModelTask.realtime)` 查找已启用的模型。WebSocket 双向
+传输 OpenAI Realtime 事件。会话结束后关闭连接。没有内置 WebSocket 的运行环境可以用
+`realtime.url(modelId)` 取得连接地址，再交给自己的 WebSocket 库。
+
 ### 注册 App Model
 
 App 可以把自己的模型注册到网关。注册后的模型会出现在 `listModels()` /
@@ -473,8 +504,9 @@ function-call 及 callback handler；缺失或为空时回退到外层 root chat
 | 方法/属性 | 类型 | 说明 |
 | --- | --- | --- |
 | `listModels()` | `Promise<ModelInfo[]>` | 从 `/modelkit/models` 获取可用模型列表。 |
-| `listModelsByTask(task)` | `Promise<ModelInfo[]>` | 按 `ModelTask`（`chat` / `embedding` / `asr` / `tts` / `decision`）过滤模型。 |
+| `listModelsByTask(task)` | `Promise<ModelInfo[]>` | 按 `ModelTask` 过滤模型，支持 `realtime`。 |
 | `chat` | `ModelKitChatClient` | OpenAI 兼容 chat 客户端，使用 `{baseUrl}/modelkit/chat`。 |
+| `realtime` | `ModelKitRealtimeClient` | `connect({ model })` 建立 WebSocket，`url(model)` 返回连接地址。 |
 | `embedding` | `ModelKitEmbeddingClient` | `/modelkit/embedding` 下的 OpenAI 兼容 embeddings 客户端。 |
 | `asr` | `ModelKitAsrClient` | `/modelkit/asr` 下的语音转文字客户端。 |
 | `tts` | `ModelKitTtsClient` | `/modelkit/tts` 下的文字转语音客户端。 |

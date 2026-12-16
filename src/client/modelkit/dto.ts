@@ -5,7 +5,7 @@
  * Declared as a string union (instead of a TypeScript enum) so callers can
  * pass string literals without importing an extra symbol.
  */
-export type ModelTask = 'chat' | 'embedding' | 'asr' | 'tts' | 'decision' | 'image' | 'video' | 'music';
+export type ModelTask = 'chat' | 'realtime' | 'embedding' | 'asr' | 'tts' | 'decision' | 'image' | 'video' | 'music';
 
 /**
  * Frozen lookup table for callers that want to access the value by key.
@@ -15,6 +15,7 @@ export type ModelTask = 'chat' | 'embedding' | 'asr' | 'tts' | 'decision' | 'ima
  */
 export const ModelTask = Object.freeze({
   chat: 'chat',
+  realtime: 'realtime',
   embedding: 'embedding',
   asr: 'asr',
   tts: 'tts',
@@ -357,10 +358,8 @@ export interface AppModel {
   /**
    * The model ID: a 12-character hashid the gateway generated from
    * `appBundleId + name` when the app registered the model. Identical to the
-   * model's `id` in `listModels()`. Use it to maintain the model
-   * (`updateAppModel` / `unregisterAppModel` / `toggleAppModel`) and as the
-   * `model` of chat / embedding / ASR / TTS / decision requests to route to
-   * exactly this model.
+   * model's `id` in `listModels()`. Use it to maintain the model and as the
+   * `model` in inference requests and Realtime handshakes.
    */
   id: string;
   name: string;
@@ -405,12 +404,13 @@ export interface AppModelRegistration {
   description?: string;
   task?: ModelTask;
   modelEndpoints: string[];
+  /** Realtime supports `endpoint` and an optional Qwen/GLM `inputRate`. */
   adapterSettings?: Record<string, unknown>;
   provider?: string;
   input?: Modality[];
   output?: Modality[];
   capabilities?: Partial<AppModelCapabilities>;
-  /** Upstream endpoint the gateway forwards to (decision default path: `/v1/systemone`). */
+  /** Upstream HTTP(S) base URL. Realtime also accepts WS(S). */
   baseUrl: string;
   /** Upstream credential. Stored by the server and never returned. */
   apiKey?: string;

@@ -133,18 +133,68 @@ export class ModelKitDecisionClient {
   }
 }
 
+/** Opens OpenAI Realtime WebSockets for registered ModelKit models. */
+export class ModelKitRealtimeClient {
+  constructor(private readonly apiClient: ApiClient) {}
+
+  /** Builds a WebSocket URL for a stable model ID returned by ModelKit. */
+  url(model: string): string {
+    const id = model.trim();
+    if (!id) throw new Error('A ModelKit model ID is required.');
+    const url = new URL(this.apiClient.buildUrl('/modelkit/realtime/v1/realtime', { model: id }));
+    if (url.protocol === 'http:') url.protocol = 'ws:';
+    if (url.protocol === 'https:') url.protocol = 'wss:';
+    if (url.protocol !== 'ws:' && url.protocol !== 'wss:') {
+      throw new Error('ModelKit Realtime requires an HTTP(S) or WS(S) gateway URL.');
+    }
+    return url.toString();
+  }
+
+  /** Resolves after the WebSocket handshake. Wait for `session.created` before sending events. */
+  async connect({ model }: { model: string }): Promise<WebSocket> {
+    const url = this.url(model);
+    if (typeof WebSocket === 'undefined') {
+      throw new Error('WebSocket is unavailable in this runtime. Use realtime.url(model) with a WebSocket client.');
+    }
+    const socket = new WebSocket(url, 'realtime');
+    return new Promise((resolve, reject) => {
+      const cleanup = () => {
+        clearTimeout(timer);
+        socket.removeEventListener('open', opened);
+        socket.removeEventListener('error', failed);
+        socket.removeEventListener('close', failed);
+      };
+      const opened = () => {
+        cleanup();
+        resolve(socket);
+      };
+      const failed = () => {
+        cleanup();
+        reject(new Error('Could not open the ModelKit Realtime WebSocket.'));
+      };
+      const timer = setTimeout(() => {
+        cleanup();
+        socket.close();
+        reject(new Error('Timed out opening the ModelKit Realtime WebSocket.'));
+      }, this.apiClient.connectTimeout);
+      socket.addEventListener('open', opened);
+      socket.addEventListener('error', failed);
+      socket.addEventListener('close', failed);
+    });
+  }
+}
+
 /**
  * Task-oriented ModelKit client.
  *
- * Splits requests by task (chat / embedding / asr / tts / decision) to match
- * the agentos-api gateway routes, and encodes vision support via
- * `capabilities.vision` rather than a separate task.
+ * Splits requests by task to match the agentos-api gateway routes.
  *
  * App-model write methods take the AppKit `bearerToken` explicitly; use
  * `AgentOSSDK.modelkit` to have it attached and refreshed automatically.
  */
 export class ModelKitClient {
   readonly chat: ModelKitChatClient;
+  readonly realtime: ModelKitRealtimeClient;
   readonly embedding: ModelKitEmbeddingClient;
   readonly asr: ModelKitAsrClient;
   readonly tts: ModelKitTtsClient;
@@ -152,6 +202,7 @@ export class ModelKitClient {
 
   constructor(private readonly apiClient: ApiClient = new ApiClient()) {
     this.chat = new ModelKitChatClient(this.apiClient);
+    this.realtime = new ModelKitRealtimeClient(this.apiClient);
     this.embedding = new ModelKitEmbeddingClient(this.apiClient);
     this.asr = new ModelKitAsrClient(this.apiClient);
     this.tts = new ModelKitTtsClient(this.apiClient);

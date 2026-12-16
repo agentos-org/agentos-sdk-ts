@@ -19,6 +19,7 @@ import {
   isOpenToolProvisionSucceededEvent,
   isAgentOSBridgeAvailable,
   ModelSource,
+  ModelTask,
   normalizeCapability,
   parseSse,
   ToolKitClient
@@ -1939,6 +1940,53 @@ test('modelkit listAppModels is public and normalizes every field', async () => 
   assert.equal('contextWindowSize' in models[1], false);
   assert.equal('maxOutputTokens' in models[1], false);
   assert.deepEqual(models[1].input, ['text']);
+});
+
+test('modelkit registers, discovers and connects to a Realtime model', async () => {
+  const seen = [];
+  const sdk = new AgentOSSDK({
+    baseUrl: 'https://example.test/gateway/',
+    fetch: createMockFetch((request) => {
+      seen.push(request);
+      if (request.pathname.endsWith('/app-models')) {
+        return jsonResponse({ success: true, id: 'voice-app' });
+      }
+      return jsonResponse([
+        { id: 'voice-app', task: 'realtime', modelEndpoints: ['/v1/realtime'] },
+        { id: 'chat-app', task: 'chat', modelEndpoints: ['/v1/chat/completions'] }
+      ]);
+    })
+  });
+  const result = await sdk.modelKit.registerAppModel('app-token', {
+    name: 'voice',
+    task: ModelTask.realtime,
+    baseUrl: 'ws://localhost:9000',
+    modelEndpoints: ['/v1/realtime']
+  });
+  assert.equal(seen[0].body.task, 'realtime');
+  assert.equal(seen[0].headers.authorization, 'Bearer app-token');
+  assert.deepEqual((await sdk.modelkit.listModelsByTask(ModelTask.realtime)).map(m => m.id), [result.id]);
+  assert.deepEqual((await sdk.modelkit.listModelsByTask(ModelTask.chat)).map(m => m.id), ['chat-app']);
+
+  const priorWebSocket = globalThis.WebSocket;
+  class TestSocket extends EventTarget {
+    constructor(url, protocol) {
+      super();
+      this.url = url;
+      this.protocol = protocol;
+      queueMicrotask(() => this.dispatchEvent(new Event('open')));
+    }
+  }
+  globalThis.WebSocket = TestSocket;
+  try {
+    const session = await sdk.modelkit.realtime.connect({ model: result.id });
+    assert.equal(session.url, 'wss://example.test/gateway/modelkit/realtime/v1/realtime?model=voice-app');
+    assert.equal(session.protocol, 'realtime');
+    assert.equal(sdk.modelkit.realtime.url('voice/1'), 'wss://example.test/gateway/modelkit/realtime/v1/realtime?model=voice%2F1');
+  } finally {
+    if (priorWebSocket === undefined) delete globalThis.WebSocket;
+    else globalThis.WebSocket = priorWebSocket;
+  }
 });
 
 test('modelkit app model write calls send the explicit bearer token and id paths', async () => {
